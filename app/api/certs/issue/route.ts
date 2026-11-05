@@ -1,16 +1,19 @@
 import { z } from 'zod';
-import { issueCandidateCertificate, getAdminToken } from '@/app/lib/certificates';
+import { issueCandidateCertificate, issueRegisteredCandidateCertificate, getAdminToken } from '@/app/lib/certificates';
 import { NextRequest } from 'next/server';
 import { getCurrentUserId, isAdmin } from '@/app/lib/auth';
 
 export const runtime = 'nodejs';
 
-const bodySchema = z.object({
-  recipient_name: z.string().trim().min(2).max(150),
-  candidate_number: z.string().trim().min(1).max(100),
-  examination_type: z.enum(['O/L', 'A/L']),
-  examination_year: z.coerce.number().int().min(2000).max(2200),
-});
+const bodySchema = z.union([
+  z.object({ user_id: z.string().uuid() }),
+  z.object({
+    recipient_name: z.string().trim().min(2).max(150),
+    candidate_number: z.string().trim().min(1).max(100),
+    examination_type: z.enum(['O/L', 'A/L']),
+    examination_year: z.coerce.number().int().min(2000).max(2200),
+  }),
+]);
 
 export async function POST(request: NextRequest) {
   const authHeader = request.headers.get('authorization') ?? '';
@@ -38,17 +41,15 @@ export async function POST(request: NextRequest) {
     });
   }
 
-  const { recipient_name, candidate_number, examination_type, examination_year } = parseResult.data;
-
   try {
-    const response = await issueCandidateCertificate({
-      recipient_name,
-      candidate_number,
-      examination_type,
-      examination_year,
-    }, await getCurrentUserId());
+    const response = 'user_id' in parseResult.data
+      ? await issueRegisteredCandidateCertificate(parseResult.data.user_id, await getCurrentUserId())
+      : await issueCandidateCertificate(parseResult.data, await getCurrentUserId());
     if (!response) {
-      return new Response(JSON.stringify({ error: 'No unique registered candidate matches that name, examination number, type, and year. Check the details and try again.' }), {
+      const error = 'user_id' in parseResult.data
+        ? 'No registered candidate with a supported examination type was found for this account.'
+        : 'No unique registered candidate matches that name, examination number, type, and year. Check the details and try again.';
+      return new Response(JSON.stringify({ error }), {
         status: 404,
         headers: { 'Content-Type': 'application/json' },
       });

@@ -234,7 +234,7 @@ export async function issueCandidateCertificate(
   const fullNameNormalized = input.recipient_name.normalize('NFKC').trim().replace(/\s+/g, ' ').toLocaleLowerCase();
   const candidateNumberNormalized = input.candidate_number.normalize('NFKC').trim().replace(/\s+/g, '').toLocaleUpperCase();
   const examinationPattern = input.examination_type === 'O/L' ? '%ordinary%' : '%advanced%';
-  const rows = await sql`
+  const rows = await sql<RegisteredCandidate[]>`
     SELECT
       cp.full_name,
       cp.candidate_number,
@@ -255,17 +255,55 @@ export async function issueCandidateCertificate(
   if (rows.length !== 1) return null;
 
   const candidate = rows[0];
-  const issueDate = String(candidate.date_of_issue).slice(0, 10);
+  return issueRegisteredCandidateDetails(candidate, input.examination_type, createdBy);
+}
+
+export async function issueRegisteredCandidateCertificate(userId: string, createdBy?: string | null) {
+  const rows = await sql<RegisteredCandidate[]>`
+    SELECT
+      cp.full_name,
+      cp.candidate_number,
+      cp.date_of_issue::text AS date_of_issue,
+      u.email AS recipient_email,
+      es.name AS examination_name,
+      es.year AS examination_year
+    FROM candidate_profiles cp
+    JOIN users u ON u.id = cp.user_id
+    JOIN examination_sessions es ON es.id = cp.examination_session_id
+    WHERE cp.user_id = ${userId}
+    LIMIT 1
+  `;
+  if (rows.length !== 1) return null;
+
+  const candidate = rows[0];
   const examinationName = String(candidate.examination_name);
-  const certificateTitle = `GCE ${input.examination_year} ${input.examination_type === 'A/L' ? 'ADVANCED' : 'ORDINARY'} LEVEL`;
+  const examinationType = /ordinary/i.test(examinationName)
+    ? 'O/L'
+    : /advanced/i.test(examinationName)
+      ? 'A/L'
+      : null;
+  if (!examinationType) return null;
+
+  return issueRegisteredCandidateDetails(candidate, examinationType, createdBy);
+}
+
+async function issueRegisteredCandidateDetails(
+  candidate: RegisteredCandidate,
+  examinationType: 'O/L' | 'A/L',
+  createdBy?: string | null,
+) {
+  const issueDate = candidate.date_of_issue.slice(0, 10);
+  const examinationName = candidate.examination_name;
+  const examinationYear = candidate.examination_year;
+  const certificateTitle = `GCE ${examinationYear} ${examinationType === 'A/L' ? 'ADVANCED' : 'ORDINARY'} LEVEL`;
 
   return issueCertificate({
     certificate_title: certificateTitle,
-    recipient_name: String(candidate.full_name),
-    recipient_email: typeof candidate.recipient_email === 'string' ? candidate.recipient_email : undefined,
-    candidate_number: String(candidate.candidate_number),
-    examination_type: input.examination_type,
-    examination_year: Number(candidate.examination_year),
+    recipient_name: candidate.full_name,
+    recipient_email: candidate.recipient_email ?? undefined,
+    candidate_number: candidate.candidate_number,
+    examination_type: examinationType,
+    examination_year: examinationYear,
     achievement: examinationName,
     issue_date: issueDate,
     university_name: 'CertVerify Examination Registry',
@@ -273,6 +311,15 @@ export async function issueCandidateCertificate(
     official_stamp: 'Digitally authenticated examination record',
   }, createdBy);
 }
+
+type RegisteredCandidate = {
+  full_name: string;
+  candidate_number: string;
+  date_of_issue: string;
+  recipient_email: string | null;
+  examination_name: string;
+  examination_year: number;
+};
 
 export async function verifyCertificate(
   jws: string,

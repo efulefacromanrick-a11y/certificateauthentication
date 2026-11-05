@@ -16,17 +16,19 @@ export async function login(formData: FormData) {
   const normalizedIdentifier = identifier.data.toLowerCase();
   const normalizedPhone = identifier.data.replace(/[\s()-]/g, '');
   const users = await sql`
-    SELECT id, password FROM users
+    SELECT id, password, role, status FROM users
     WHERE lower(email) = ${normalizedIdentifier}
        OR lower(username) = ${normalizedIdentifier}
        OR phone_e164 = ${normalizedPhone}
     LIMIT 1
   `;
-  const valid = users.length > 0 && await bcrypt.compare(password.data, users[0].password);
+  const valid = users.length > 0 && users[0].status === 'active' && await bcrypt.compare(password.data, users[0].password);
   if (!valid) redirect('/login?error=Invalid%20sign-in%20details');
   await setSession(users[0].id);
   const next = z.string().refine((value) => value.startsWith('/') && !value.startsWith('//') && !value.includes('\\')).safeParse(formData.get('next'));
-  redirect(next.success ? next.data : '/dashboard');
+  const defaultPath = users[0].role === 'admin' ? '/dashboard' : '/my-certificates';
+  const requestedPath = next.success ? next.data : defaultPath;
+  redirect(users[0].role === 'admin' || requestedPath === '/my-certificates' ? requestedPath : '/my-certificates');
 }
 
 export async function signup(formData: FormData) {
@@ -39,7 +41,7 @@ export async function signup(formData: FormData) {
   const hash = await bcrypt.hash(password.data, 12);
   const rows = await sql`INSERT INTO users (name, email, password, role) VALUES (${name.data}, ${normalizedEmail}, ${hash}, 'citizen') RETURNING id`;
   await setSession(rows[0].id);
-  redirect('/dashboard');
+  redirect('/my-certificates');
 }
 
 export async function logout() {

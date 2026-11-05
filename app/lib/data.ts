@@ -220,3 +220,83 @@ export async function fetchCertificates(query = '') {
     throw new Error('Failed to fetch certificates.');
   }
 }
+
+export async function fetchStudentCertificates(userId: string) {
+  const [candidate] = await sql`
+    SELECT
+      cp.full_name,
+      cp.candidate_number,
+      es.name AS examination_name,
+      es.year AS examination_year
+    FROM candidate_profiles cp
+    JOIN users u ON u.id = cp.user_id
+    JOIN examination_sessions es ON es.id = cp.examination_session_id
+    WHERE cp.user_id = ${userId} AND u.status = 'active'
+    LIMIT 1
+  `;
+  if (!candidate) return null;
+
+  const rows = await sql<{
+    id: string;
+    serial: string;
+    recipient_name: string;
+    recipient_email: string | null;
+    signature: string;
+    status: 'active' | 'revoked';
+    revoked_reason: string | null;
+    expires_at: string | null;
+    created_at: string;
+  }[]>`
+    SELECT id, serial, recipient_name, recipient_email, signature, status, revoked_reason, expires_at, created_at
+    FROM certificates
+    WHERE lower(recipient_name) = lower(${candidate.full_name})
+    ORDER BY created_at DESC
+    LIMIT 100
+  `;
+
+  const candidateNumber = String(candidate.candidate_number).normalize('NFKC').replace(/\s+/g, '').toUpperCase();
+  const examinationYear = Number(candidate.examination_year);
+  const examinationType = /ordinary/i.test(String(candidate.examination_name))
+    ? 'O/L'
+    : /advanced/i.test(String(candidate.examination_name))
+      ? 'A/L'
+      : null;
+
+  const certificates = rows.flatMap((row) => {
+    const payload = getCertificatePayloadFromSignature(row.signature);
+    if (
+      !payload
+      || payload.id !== row.id
+      || payload.serial !== row.serial
+      || payload.candidate_number?.normalize('NFKC').replace(/\s+/g, '').toUpperCase() !== candidateNumber
+      || payload.examination_year !== examinationYear
+      || (examinationType && payload.examination_type !== examinationType)
+    ) return [];
+
+    return [{
+      id: row.id,
+      serial: row.serial,
+      certificate_title: payload.certificate_title,
+      examination_type: payload.examination_type,
+      examination_year: payload.examination_year,
+      issued_at: payload.issued_at,
+      expires_at: payload.expires_at,
+      status: row.status === 'revoked'
+        ? 'revoked' as const
+        : payload.expires_at !== null && payload.expires_at <= Math.floor(Date.now() / 1000)
+          ? 'expired' as const
+          : 'valid' as const,
+      revoked_reason: row.revoked_reason,
+    }];
+  });
+
+  return {
+    candidate: {
+      full_name: String(candidate.full_name),
+      candidate_number: String(candidate.candidate_number),
+      examination_name: String(candidate.examination_name),
+      examination_year: Number(candidate.examination_year),
+    },
+    certificates,
+  };
+}

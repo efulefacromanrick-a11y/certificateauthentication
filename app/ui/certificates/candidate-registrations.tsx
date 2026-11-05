@@ -1,6 +1,7 @@
 import { CandidateRegistration } from '@/app/lib/data';
 import { CertificateListItem } from '@/app/lib/definitions';
 import RegisterQr from '@/app/ui/certificates/register-qr';
+import IssueRegisteredCandidate from '@/app/ui/certificates/issue-registered-candidate';
 
 function formatAmount(value: string | number | null) {
   return value === null ? 'Not recorded' : Number(value).toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -89,7 +90,10 @@ export default function CandidateRegistrations({
                         <RegisterQr id={certificate.id} serial={certificate.serial} />
                       </div>
                     ) : (
-                      <span className="text-xs text-slate-500">Not issued</span>
+                      <div className="space-y-2">
+                        <span className="block text-xs text-slate-500">Not issued</span>
+                        <IssueRegisteredCandidate userId={candidate.user_id} />
+                      </div>
                     )}
                   </td>
                   <td className="whitespace-nowrap px-3 py-4">{formatDate(candidate.registered_at)}</td>
