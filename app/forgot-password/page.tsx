@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { FormEvent, useState } from 'react';
+import { FormEvent, useEffect, useState } from 'react';
 
 export default function ForgotPasswordPage() {
   const [identifier, setIdentifier] = useState('');
@@ -14,6 +14,16 @@ export default function ForgotPasswordPage() {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
   const [complete, setComplete] = useState(false);
+  const [adminRecoveryLink, setAdminRecoveryLink] = useState(false);
+
+  useEffect(() => {
+    const recoveryIdFromLink = new URLSearchParams(window.location.search).get('recovery_id');
+    if (recoveryIdFromLink) {
+      setAdminRecoveryLink(true);
+      setRecoveryId(recoveryIdFromLink);
+      setMessage('An administrator verified your identity. Enter the recovery code they gave you and choose a new password.');
+    }
+  }, []);
 
   async function requestCode(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
@@ -71,7 +81,7 @@ export default function ForgotPasswordPage() {
       <section className="w-full max-w-md rounded-3xl bg-white p-8 shadow-2xl">
         <Link href="/login" className="text-sm font-medium text-sky-700 hover:underline">Back to sign in</Link>
         <h1 className="mt-6 text-2xl font-semibold text-slate-900">Reset your password</h1>
-        <p className="mt-2 text-sm text-slate-600">Enter the email, phone number, or username linked to your account.</p>
+        <p className="mt-2 text-sm text-slate-600">{recoveryId ? 'Enter your recovery code and choose a new password.' : 'Enter the email, phone number, or username linked to your account. If you cannot access your registered contact, ask an administrator for help.'}</p>
 
         {!recoveryId && <form onSubmit={requestCode} className="mt-6 space-y-4">
           <label className="block text-sm font-medium text-slate-700">
@@ -137,9 +147,9 @@ export default function ForgotPasswordPage() {
           <button disabled={busy || code.length !== 6} className="w-full rounded-xl bg-sky-600 px-5 py-3 font-semibold text-white hover:bg-sky-700 disabled:opacity-50">
             {busy ? 'Updating…' : 'Reset password'}
           </button>
-          <button type="button" onClick={() => { setRecoveryId(''); setCode(''); setDebugCode(''); setError(''); setMessage(''); }} className="w-full text-sm font-medium text-slate-600 hover:text-sky-700">
+          {!adminRecoveryLink && <button type="button" onClick={() => { setRecoveryId(''); setCode(''); setDebugCode(''); setError(''); setMessage(''); }} className="w-full text-sm font-medium text-slate-600 hover:text-sky-700">
             Request another code
-          </button>
+          </button>}
         </form>}
 
         {message && <p role="status" className="mt-4 rounded-xl bg-sky-50 px-4 py-3 text-sm text-sky-800">{message}</p>}

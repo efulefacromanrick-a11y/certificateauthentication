@@ -146,6 +146,29 @@ export async function startPasswordRecovery(input: unknown, requestId: string) {
   }
 }
 
+export async function startAdminPasswordRecovery(input: unknown, adminId: string, requestId: string) {
+  const userId = z.string().uuid().parse(input);
+  const [user] = await sql<{ id: string }[]>`
+    SELECT id FROM users WHERE id = ${userId} AND role = 'citizen' AND status = 'active' LIMIT 1
+  `;
+  if (!user) throw new Error('Active candidate account not found.');
+
+  const recoveryKey = crypto.randomBytes(32).toString('base64url');
+  const otp = createOtp();
+  await sql.begin(async (tx) => {
+    await tx`UPDATE password_recovery_challenges SET consumed_at = now() WHERE user_id = ${user.id} AND consumed_at IS NULL`;
+    await tx`
+      INSERT INTO password_recovery_challenges (recovery_key, user_id, channel, destination_hash, code_hash, expires_at)
+      VALUES (${recoveryKey}, ${user.id}, 'admin', ${hash(`admin:${adminId}`)}, ${hash(otp)}, ${new Date(Date.now() + OTP_TTL_MS)})
+    `;
+    await tx`
+      INSERT INTO identity_events (user_id, event_type, result, reason, request_id)
+      VALUES (${user.id}, 'admin_password_recovery_started', 'code_issued', ${`Identity checked by administrator ${adminId}`}, ${requestId})
+    `;
+  });
+  return { recovery_id: recoveryKey, code: otp };
+}
+
 export async function resetPassword(input: unknown) {
   const parsed = z.object({
     recovery_id: z.string().min(20).max(100),

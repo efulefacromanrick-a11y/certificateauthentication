@@ -3,6 +3,7 @@ import { redirect } from 'next/navigation';
 import { ArrowLeftIcon, UsersIcon } from '@heroicons/react/24/outline';
 import { isAdmin } from '@/app/lib/auth';
 import { fetchAdminUsers, fetchUserStats } from '@/app/lib/data';
+import PasswordRecovery from '@/app/ui/admin/password-recovery';
 
 export const dynamic = 'force-dynamic';
 
@@ -56,6 +57,7 @@ export default async function DashboardAdminPage() {
                 <th className="px-6 py-4 font-semibold">Role</th>
                 <th className="px-6 py-4 font-semibold">Status</th>
                 <th className="px-6 py-4 font-semibold">Registered</th>
+                <th className="px-6 py-4 font-semibold">Account recovery</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100">
@@ -66,6 +68,7 @@ export default async function DashboardAdminPage() {
                   <td className="px-6 py-4 capitalize">{user.role}</td>
                   <td className="px-6 py-4 capitalize">{user.status}</td>
                   <td className="whitespace-nowrap px-6 py-4">{new Date(user.created_at).toLocaleDateString()}</td>
+                  <td className="px-6 py-4">{user.role === 'citizen' && user.status === 'active' ? <PasswordRecovery userId={user.id} /> : '—'}</td>
                 </tr>
               ))}
             </tbody>

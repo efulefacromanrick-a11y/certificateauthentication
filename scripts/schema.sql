@@ -214,7 +214,7 @@ CREATE TABLE IF NOT EXISTS password_recovery_challenges (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
   recovery_key TEXT NOT NULL UNIQUE,
   user_id UUID NOT NULL REFERENCES users(id) ON DELETE CASCADE,
-  channel TEXT NOT NULL CHECK (channel IN ('email', 'sms')),
+  channel TEXT NOT NULL CHECK (channel IN ('email', 'sms', 'admin')),
   destination_hash TEXT NOT NULL,
   code_hash TEXT NOT NULL,
   expires_at TIMESTAMPTZ NOT NULL,
@@ -222,6 +222,8 @@ CREATE TABLE IF NOT EXISTS password_recovery_challenges (
   consumed_at TIMESTAMPTZ,
   created_at TIMESTAMPTZ NOT NULL DEFAULT now()
 );
+ALTER TABLE password_recovery_challenges DROP CONSTRAINT IF EXISTS password_recovery_challenges_channel_check;
+ALTER TABLE password_recovery_challenges ADD CONSTRAINT password_recovery_challenges_channel_check CHECK (channel IN ('email', 'sms', 'admin'));
 CREATE INDEX IF NOT EXISTS password_recovery_user_idx ON password_recovery_challenges (user_id, created_at DESC);
 CREATE TABLE IF NOT EXISTS consents (
   id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),

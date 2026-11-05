@@ -5,7 +5,8 @@
     "dev": "next dev --turbopack --port 4000",
     "start": "next start --port 3000",
     "db:init": "node --env-file=.env.local scripts/init-db.mjs",
-    "db:seed": "node --env-file=.env.local scripts/seed-db.mjs"
+    "db:seed": "node --env-file=.env.local scripts/seed-db.mjs",
+    "admin:set": "node --env-file=.env.local scripts/set-admin.mjs"
   },
   "dependencies": {
     "@heroicons/react": "^2.2.0",
