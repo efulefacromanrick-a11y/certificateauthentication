@@ -113,7 +113,7 @@ export default function CandidateRegistrations({
                             <Detail label="Sex" value={candidate.sex} />
                             <Detail label="Examination" value={`${candidate.examination_name} (${candidate.examination_year})`} />
                             <Detail label="Examination session status" value={candidate.examination_status} />
-                            <Detail label="Certificate number entered" value={candidate.certificate_number} />
+                            <Detail label="Certificate ID entered" value={candidate.certificate_number} />
                             <Detail label="Date of issue entered" value={formatDate(candidate.date_of_issue)} />
                             <Detail label="School" value={candidate.school_name} />
                             <Detail label="Examination centre" value={`${candidate.centre_code} — ${candidate.centre_name}`} />

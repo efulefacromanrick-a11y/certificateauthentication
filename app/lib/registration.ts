@@ -9,7 +9,7 @@ const POLICY_VERSION = '2026-01';
 const subjectSelectionSchema = z.array(z.string().uuid()).min(1, 'Select at least one subject.').max(20).refine((items) => new Set(items).size === items.length, 'A subject can only be selected once.');
 const paymentModeSchema = z.enum(['mobile_money', 'orange_money']);
 const certificateNumberSchema = z.enum(['GCE/OL/100245', 'GCE/0L/2024/200316', 'GCE/AL/2024/400512', 'GCE/AL/2024/500637']);
-const schoolNameSchema = z.enum(['GOVERNMENT BILINGUAL HIGH SCHOOL', 'GOVERNMENT HIGH SCHOOL MKAMLIKUM', 'GOVERNMENT HIGH SCHOOL KUMBA-MBENG', 'GOVERNMENT HIGH SCHOOL KAKE-KUMBA']);
+const schoolNameSchema = z.enum(['GOVERNMENT BILINGUAL HIGH SCHOOL', 'GOVERNMENT HIGH SCHOOL NKAMLIKUM', 'GOVERNMENT HIGH SCHOOL KUMBA-MBENG', 'GOVERNMENT HIGH SCHOOL KAKE-KUMBA']);
 const usernameSchema = z.preprocess(
   (value) => typeof value === 'string' && !value.trim() ? undefined : value,
   z.string().trim().min(3).max(30).regex(/^[a-zA-Z0-9._-]+$/, 'Use 3–30 letters, numbers, dots, underscores, or hyphens.').optional(),
