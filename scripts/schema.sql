@@ -270,27 +270,27 @@ INSERT INTO centre_numbers (centre_id, centre_number)
 SELECT id, code FROM examination_centres
 WHERE code ~ '^[0-9]{5}$'
 ON CONFLICT (centre_id) DO UPDATE SET centre_number = EXCLUDED.centre_number;
-UPDATE examination_subjects SET status = 'inactive' WHERE code IN ('ENG', 'MATH', 'SCI', 'SOC');
+UPDATE examination_subjects SET status = 'inactive';
 INSERT INTO examination_subjects (code, name, amount, subject_group, paper_fee, practical_fee, practical_required, status)
 VALUES
-  ('ALE-ENG', 'English Language', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-LIT', 'Literature in English', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-FRE', 'French', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-HIS', 'History', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-GEO', 'Geography', 7000, 'Arts / Humanities', 2000, 5000, true, 'active'),
-  ('ALE-ECO', 'Economics', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-PHI', 'Philosophy', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-REL', 'Religious Studies', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-ACC', 'Accounting', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
-  ('ALE-FSN', 'Food Science and Nutrition', 7000, 'Arts / Humanities', 2000, 5000, true, 'active'),
-  ('ALE-BIO', 'Biology', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-CHE', 'Chemistry', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-PHY', 'Physics', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-PMM', 'Pure Mathematics with Mechanics', 2000, 'Science', 2000, 0, false, 'active'),
-  ('ALE-PMS', 'Pure Mathematics with Statistics', 2000, 'Science', 2000, 0, false, 'active'),
-  ('ALE-FMA', 'Further Mathematics', 2000, 'Science', 2000, 0, false, 'active'),
-  ('ALE-GEOLOGY', 'Geology', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-CS', 'Computer Science', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-ICT', 'Information and Communication Technology (ICT)', 7000, 'Science', 2000, 5000, true, 'active'),
-  ('ALE-SBEF', 'Special Bilingual Education French', 2000, 'Special Bilingual Education', 2000, 0, false, 'active')
+  ('0590', 'Logic', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0565', 'Human Biology', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0575', 'Additional Mathematics', 2000, 'Science', 2000, 0, false, 'active'),
+  ('0510', 'Biology', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0515', 'Chemistry', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0520', 'Commerce', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0525', 'Economics', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0530', 'English Language', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0535', 'Literature in English', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0540', 'Food and Nutrition', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0545', 'French', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0546', 'Special Bilingual Education French', 2000, 'Special Bilingual Education', 2000, 0, false, 'active'),
+  ('0550', 'Geography', 7000, 'Arts / Humanities', 2000, 5000, true, 'active'),
+  ('0555', 'Geology', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0560', 'History', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0562', 'Citizenship Education', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0570', 'Mathematics', 2000, 'Science', 2000, 0, false, 'active'),
+  ('0580', 'Physics', 7000, 'Science', 2000, 5000, true, 'active'),
+  ('0585', 'Religious Studies', 2000, 'Arts / Humanities', 2000, 0, false, 'active'),
+  ('0595', 'Computer Science', 7000, 'Science', 2000, 5000, true, 'active')
 ON CONFLICT (code) DO UPDATE SET name = EXCLUDED.name, amount = EXCLUDED.amount, subject_group = EXCLUDED.subject_group, paper_fee = EXCLUDED.paper_fee, practical_fee = EXCLUDED.practical_fee, practical_required = EXCLUDED.practical_required, status = 'active';
